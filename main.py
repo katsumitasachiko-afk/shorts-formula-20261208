@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 
-ENTRY_TEXT = '30s faceless.H:0-2 phone alarm06:00,wallet$18>$?;"I slept.AI farmed.How much?".C:1word Inter60px@76%;$yellow=proof.R:2 02:00claim;7 03:30swap;12 05:00stake;17 GASFAIL-RH;25 PAY-RH:$63;28 Q:tomorrow:net?>alarm/30.T:Veo3/s19/9:16/30fps;11LAdam1x;CapCut/1.2s.S:keepH/C/R;newlog/$/Q'
+ENTRY_TEXT = '30s H0-2 phone alarm06:00 3-row log;VO:"Spot the bad line";OL=find it. C=word-by-word Inter54 bottom18%;yellow$=proof. R2=02:00buy;7=03:30swap;12=05:00stake;17 BAD-LOG RH;24 $63;28 Q:net tomorrow;30=0. T=Veo3/s19/9:16;ElevenLabsAdam1x;CapCut word/cut1.2s. S H/C/R>next log/$/Q'
 
 
 def main() -> None:

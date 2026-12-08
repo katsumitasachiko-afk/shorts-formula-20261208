@@ -318,3 +318,83 @@ Gunakan **Draft 1 (278 karakter)** sebagai kandidat terbaik. Ia paling lengkap p
 Sebelum entry pada run build nanti, string Draft 1 harus ditulis persis sebagai satu baris ke `$MAKEFUN_OUTPUT_DIR/entry.txt`, lalu diukur lagi dengan `len()` dan jumlah byte UTF-8. Jangan menambahkan newline, judul, atau penjelasan di file artifact.
 
 Ketiga string di dokumen ini telah diverifikasi dengan Python `len()` dan ukuran UTF-8: **278, 278, dan 280**. Verifikasi ini memeriksa panjang teks; toolchain video belum dijalankan dan draft belum mendapat verdict juri.
+
+## R2 Fix Analysis — 9 Des 2026 (entry 3)
+
+### Fetch submission terbaru dan batas data
+
+Permintaan `GET /api/competitions/u-jackxyz72-best-ai-shorts-formula-lock-hook-caption-8be1c703/submissions?limit=100` dicoba tiga kali dengan kredensial lokal dan tanpa mencetak key. Ketiganya gagal saat membaca respons: `IncompleteRead` dengan 0, 0, dan 40.960 byte diterima. Tidak ada `submissions-r2-fresh.json` yang tersimpan. Analisis ini karena itu memakai `rival-titles.txt` (snapshot 828 judul pada 8 Des 03:00) dan `rounds-r2.json` seperti yang tersedia.
+
+Snapshot judul tersebut mendahului cutoff R1; ia bukan daftar judul terkini antara R1 dan R2. `leaderboard-r2.json` juga menyembunyikan seluruh entries (`entries: []`). Jadi data ini tidak menunjukkan judul atau isi entry yang naik/turun pada R2, tidak menghubungkan judul tertentu ke rank, dan tidak menyediakan teks entry pesaing untuk dibaca.
+
+### Diagnosis R2: cohort bertambah, score juga turun
+
+| Metrik | R1 | R2 | Perubahan |
+|---|---:|---:|---:|
+| Field | 2.039 | 2.512 | +473 (+23,20%) |
+| Rank entry 2 yang sama | 10 | 77 | turun 67 posisi |
+| Score | 737.457 | 653.310 | -84.147 (-11,41%) |
+| Porsi rank dari ukuran field | 0,49% | 3,07% | memburuk 2,58 poin persentase |
+
+Ekspansi field adalah faktor nyata untuk rank relatif: 473 peserta tambahan lebih dari cukup secara aritmetis untuk mendorong posisi 67 tempat, seandainya cukup banyak memperoleh rate di atas kita. Namun distribusi rate 473 peserta itu tidak tersedia, sehingga tidak ada persentase yang dapat dipertanggungjawabkan untuk membagi penurunan rank antara cohort baru dan mutu entry. Score entry juga turun 84.147 micro (11,41%), jadi perubahan denominator saja tidak menjelaskan seluruh sinyal. Dua ronde adalah penilaian terpisah; juri bersifat non-deterministik, label dibalik dalam dua panggilan, dan development mengestimasi strength dari sejumlah kecil permainan terhadap house texts, bukan pertandingan langsung melawan seluruh field. Score R2 yang lebih rendah berarti hasil R2 lebih lemah daripada indikasi R1, bukan bukti kausal bahwa teksnya berubah atau pasti lemah.
+
+R1 rank 10 tidak membuktikan Draft 1 optimal: rank itu relatif pada cohort dan draw ronde tersebut. Data ini tidak menunjukkan criterion-level verdict atau margin setiap pasangan, jadi diagnosis konten di bawah adalah audit terhadap teks dan rubrik, bukan klaim tentang alasan verdict tertentu.
+
+### Audit Draft 1 menurut urutan kriteria
+
+Draft 1 lama memenuhi banyak komponen secara kasatmata, tetapi memadatkannya menjadi token seperti `wallet$18>$?`, `1word`, `GASFAIL-RH`, dan `keepH/C/R`, dengan titik, simbol, dan hampir tanpa spasi normal. Dalam pairwise reading, lawan yang menamai setiap instruksi dengan frasa biasa dapat membuat editor lebih cepat mengenali frame, perintah, dan hubungan antar-beat. Kepadatan bukan masalah dengan sendirinya; risikonya ialah pembaca harus lebih dahulu menebak pemisah dan makna sebelum bisa memberi kredit atas detail.
+
+1. **Kelengkapan formula — risiko paling awal.** Hook, caption, beats, tools, contoh, dan seri semuanya hadir, tetapi batas antarunsur kurang eksplisit. `CapCut/1.2s` tidak menyatakan apakah CapCut membuat caption, memotong shot, atau keduanya; `keepH/C/R;newlog/$/Q` tidak menjelaskan dengan kata kerja bagaimana formula diulang. Lawan yang menyebut fungsi setiap tahap dapat terlihat lebih rerunnable pada kriteria pertama.
+2. **Hook lock — titik lemah berikutnya.** Frame alarm dan saldo serta pertanyaan “How much?” memberi curiosity gap yang berguna. Tetapi `wallet$18>$?` menyandikan perubahan saldo tanpa menyatakan dengan terang apa yang terlihat, sementara `I slept.AI farmed.How much?` menggabungkan tiga baris tanpa pemisah wajar. Editor lain mungkin perlu menafsir ulang frame dan kalimat pertama, padahal hook dinilai kedua dan harus dapat disalin tepat.
+3. **Caption system — relatif lebih kuat.** `1word`, `Inter60px@76%`, dan `$yellow=proof` menyediakan mode, font/ukuran, posisi, highlight, serta alasannya. Namun `1word` adalah singkatan, posisi `76%` tidak menyebut titik acuannya, dan highlight angka hanya ditulis sebagai `$`; frasa biasa seperti “word-by-word, bottom 18%, yellow dollar amounts = proof” lebih kecil peluangnya disalahartikan.
+4. **Retention map — struktur ada, dramaturgi agak kabur.** Detik 2/7/12 mengikat tiga waktu agent; `GASFAIL-RH` menamai failure re-hook; detik 25 memberi `$63`; detik 28 menanam Q besok dan `/alarm/30` menyiratkan loop. Tetapi detail failure selain label GASFAIL dan hubungan payoff-loop ditulis sangat singkat. Judul rival yang menyebut waktu failure, rewind/recovery, atau lokasi re-hook menunjukkan bentuk informasi yang mudah dipindai—bukan bukti bahwa judul-judul itu menang.
+5. **Toolchain/repeatability — risiko terbesar setelah formula terbaca lengkap.** Toolchain menamai Veo3, seed, format, ElevenLabs, dan CapCut, tetapi hampir seluruhnya satu token padat; fungsi caption versus cut dan setting operasi CapCut tidak terurai. Ini membuat langkah “buat besok dengan hasil serupa” kurang pasti dibanding resep yang menamai visual, voice, caption, dan cut secara terpisah.
+
+Kesimpulan audit: kelemahan utama bukan kurang panjang, melainkan **keterbacaan dan keterhubungan komponen**. Pada perbandingan yang sama-sama lengkap, risiko praktis beralih ke toolchain/repeatability dan ke kejernihan hook; caption Draft 1 relatif kuat, sementara retention sudah memiliki kerangka namun payoff-nya bisa dibuat lebih eksplisit. Ini hipotesis yang sejalan dengan urutan juri, bukan hasil pembacaan verdict rahasia.
+
+### Pola judul konkret yang dapat dipakai sebagai hipotesis
+
+Judul snapshot tidak dapat mengidentifikasi entry yang naik R2. Yang dapat dipelajari hanya pola presentasi yang tampak lebih dapat ditindaklanjuti daripada judul generik. Contohnya:
+
+- Baris 14, `Except 03:30 — The Three-Lock Shorts Formula`, menonjolkan waktu anomali/failure.
+- Baris 50, `Guess-$ hook, BUT rehook at 20s, reveal+loop at 25-30s`, memberi lokasi re-hook dan payoff.
+- Baris 93, `Balance-Tick Hook Lock: Runway+ElevenLabs+CapCut AI Shorts Formula`, menamai stack alat.
+- Baris 635, `Open on FAILED 03:30 tx, rewind 6 beats, recovery payoff 21-27s, Anton58 line caps, 2s cuts, 268ch`, memaketkan failure, recovery, caption, dan cut sebagai instruksi editorial.
+- Baris 705, `Muted-proof: Inter900 word caps centre, green/red meaning, 6 beats, karaoke 1.8s cuts, 277ch`, menyebut font, penempatan, semantik warna, dan ritme.
+- Baris 809, `Anchor-clock sequential beats, CapCut Anton54pt, Runway9:16, 11Labs1.08x, cut1.4s, drop41>19%@9s, 278ch`, membuat toolchain dan angka setting mudah ditemukan.
+
+Pola yang layak diuji untuk R3: failure atau re-hook dinamai dan ditempatkan pada detik spesifik; caption punya font/posisi/warna dengan alasan; toolchain menyatakan fungsi dan setting; seri menyebut bagaimana episode berikut melanjutkan pertanyaan. Judul-judul ini tidak membuktikan kualitas isi atau perpindahan rank. Angle `dead air` dan `tabular right-aligned amounts` belum tampak pada judul snapshot menurut pencarian lama, tetapi klaim itu terbatas pada judul—bukan isi submission.
+
+### Draft baru
+
+Setiap baris di bawah adalah string ASCII mandiri tanpa newline penutup. Python `len(s)` dan `len(s.encode("utf-8"))` diverifikasi setelah finalisasi; karena ASCII, kedua ukuran sama.
+
+#### Draft A — spot-the-bad-log, hook dan instruksi terang
+
+```text
+30s H0-2 phone alarm06:00 3-row log;VO:"Spot the bad line";OL=find it. C=word-by-word Inter54 bottom18%;yellow$=proof. R2=02:00buy;7=03:30swap;12=05:00stake;17 BAD-LOG RH;24 $63;28 Q:net tomorrow;30=0. T=Veo3/s19/9:16;ElevenLabsAdam1x;CapCut word/cut1.2s. S H/C/R>next log/$/Q
+```
+
+**Verifikasi Draft A:** `len(s) = 276`; `len(s.encode("utf-8")) = 276` bytes; ASCII; tidak ada newline dalam string.
+
+#### Draft B — dead-air re-hook dan saldo tabular rata kanan
+
+```text
+30s H0-2 06:00 phone alarm,tabular-right wallet;VO:"Hear it?";OL=why fail? C=word-by-word Anton54 bottom18%;red=fail,$=gain;R2/02:00claim;7/03:30swap;12/05:00stake;17 DEAD-AIR(gas)RH;24 $41;28 Q:net tomorrow;30=0. T=Kling1.6/9:16;11LAdam1x;CapCut ASS/cut1.2s. S=H/C/R>next tab/$/Q
+```
+
+**Verifikasi Draft B:** `len(s) = 280`; `len(s.encode("utf-8")) = 280` bytes; ASCII; tidak ada newline dalam string.
+
+#### Draft C — previous-answer relay, toolchain sengaja lebih ringkas
+
+```text
+30s H0-2 phone alarm06:00;VO:"Yesterday:$52";OL=what breaks? C=word-by-word/Roboto60/bottom;cyan=action. R2/02:00 claim;7/03:30 swap;12/05:00 stake;17 REVERT RH;24 $52 pays OL;28 Q:net tomorrow;30=0. T RunwayGen4/9:16;11L1.08x;WhisperX ASS/cut1.4s. S next:oldQ answer;carry H/C/R
+```
+
+**Verifikasi Draft C:** `len(s) = 279`; `len(s.encode("utf-8")) = 279` bytes; ASCII; tidak ada newline dalam string.
+
+Ketiganya berbeda dari Draft 1 yang bertumpu pada frame wallet `$18>$?`, frasa hook “I slept.AI farmed.How much?”, dan shorthand `GASFAIL/PAY/keepH/C/R`. Draft A mengubah loop menjadi tantangan menemukan baris log buruk dengan layout 3 baris; Draft B memakai dead-air dan angka tabular rata kanan; Draft C membuka dengan jawaban episode lalu, kemudian menanam pertanyaan baru. Semua mempertahankan beat aplikasi 30 detik: alarm 06:00, aktivitas 02:00/03:30/05:00, satu failure, saldo sekarang, Q besok, dan transisi kembali ke frame awal. Draft A dan C memperluas frasa agar hook/caption/map mudah dibaca; C khususnya menghemat detail toolchain dibanding A/B untuk menguji keterbacaan pesan editorial, sambil tetap menamai generator, voice tool/rate, caption tool/format, dan cut.
+
+### Rekomendasi entry 3
+
+Rekomendasi: **Draft A**. Untuk kriteria pertama, ia menandai durasi, tiap bagian formula, tiga aktivitas bertimestamp, failure, saldo, Q besok, seluruh toolchain, dan carry-over seri secara eksplisit. Pada kriteria hook, opening frame `phone alarm06:00 3-row log`, baris `Spot the bad line`, dan open loop `find it` memberi editor tindakan dan pertanyaan yang dapat langsung diambil. Caption menyebut mode word-by-word, Inter 54, posisi bottom 18%, dan alasan menandai dolar sebagai proof. Retention memberi beat 2/7/12/17/24/28/30, named `BAD-LOG RH`, hasil `$63`, serta loop `30=0`. Terakhir, Veo3 seed 19/9:16, ElevenLabs Adam 1x, dan CapCut word/cut 1.2s membuatnya lebih repeatable daripada shorthand toolchain Draft 1. Pilihan ini secara langsung menguji diagnosis bahwa keterbacaan instruksi bisa lebih bernilai daripada pemadatan maksimum. Draft A berukuran 276 karakter, menyisakan headroom dari batas 280; salin persis tanpa newline atau tambahan lain. Draft belum mendapat verdict R3.
